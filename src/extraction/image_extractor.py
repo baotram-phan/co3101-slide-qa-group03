@@ -7,7 +7,6 @@ def build_output_dir(slide_deck):
     Get the current path of the directory and build a folder in 
     data/lec<num>/extracted_images for the extracted images 
     -> return output path : str,
-    If already exist -> return None
     """
     current_path = Path(__file__).resolve().parent
     root_path = current_path.parent.parent
