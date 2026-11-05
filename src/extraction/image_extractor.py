@@ -19,10 +19,10 @@ def build_output_dir(slide_deck):
         print(f"Output folder created at {str(output_path)}\n")
     return str(output_path)
 
-def extract_image_from_slides(slide_path, dpi = 200):
+def extract_image_from_slides(slide_path, custom_image_num = 0, set_custom_num = False, dpi = 200):
     """
     call build_outout_dir() to build output folder, read each slide,
-    extract the images and save it to the output folder
+    increase resolution of the images and extract them and save it to the output folder
     -> return list[] of image paths: str  
     """
     deck = Path(slide_path).stem
@@ -33,13 +33,15 @@ def extract_image_from_slides(slide_path, dpi = 200):
     for page_num, page in enumerate(doc):
         mat = fitz.Matrix(zoom, zoom)
         pix = page.get_pixmap(matrix = mat)
-        image_file = f"Slide_{page_num + 1:03d}.png"
+        image_file = f"{deck}_p{page_num + 1:03d}.png"
         save_path = Path(output_path) / image_file
         pix.save(str(save_path))
         images_path.append(str(save_path))
         if (page_num + 1) % 10 == 0:
             print(f"Slide image {page_num + 1} created at {save_path}")
             print("...")
+        if set_custom_num and (page_num + 1) >= custom_image_num:
+            break 
     print(f"-------------------- Images extraction for deck {deck} is completed --------------------\n")
     doc.close()
     return images_path
