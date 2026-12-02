@@ -1,48 +1,53 @@
 from pathlib import Path
+
 import pymupdf as fitz
 
 
 def build_output_dir(slide_deck):
-    """
-    Get the current path of the directory and build a folder in 
-    data/lec<num>/extracted_images for the extracted images 
-    -> return output path : str,
-    """
-    current_path = Path(__file__).resolve().parent
-    root_path = current_path.parent.parent
-    output_path = Path(root_path) / "data" / "extracted_images" / slide_deck
-
-    if output_path.is_dir() == True:
-        print(f"Output folder already exist at {str(output_path)}\n")
-    else:
-        output_path.mkdir(parents = True, exist_ok = True)
-        print(f"Output folder created at {str(output_path)}\n")
+    """Create the default image directory for a slide deck."""
+    root_path = Path(__file__).resolve().parents[2]
+    output_path = root_path / "data" / "extracted_images" / slide_deck
+    output_path.mkdir(parents=True, exist_ok=True)
     return str(output_path)
 
-def extract_image_from_slides(slide_path, custom_image_num = 0, set_custom_num = False, dpi = 200):
-    """
-    call build_outout_dir() to build output folder, read each slide,
-    increase resolution of the images and extract them and save it to the output folder
-    -> return list[] of image paths: str  
-    """
-    deck = Path(slide_path).stem
-    output_path = build_output_dir(slide_deck = deck)
-    images_path = []
-    zoom = dpi / 72
-    doc = fitz.open(slide_path)
-    for page_num, page in enumerate(doc):
-        mat = fitz.Matrix(zoom, zoom)
-        pix = page.get_pixmap(matrix = mat)
-        image_file = f"{deck}_p{page_num + 1:03d}.png"
-        save_path = Path(output_path) / image_file
-        pix.save(str(save_path))
-        images_path.append(str(save_path))
-        if (page_num + 1) % 10 == 0:
-            print(f"Slide image {page_num + 1} created at {save_path}")
-            print("...")
-        if set_custom_num and (page_num + 1) >= custom_image_num:
-            break 
-    print(f"-------------------- Images extraction for deck {deck} is completed --------------------\n")
-    doc.close()
-    return images_path
 
+def _open_slides(source):
+    if isinstance(source, bytes):
+        return fitz.open(stream=source, filetype="pdf")
+    return fitz.open(source)
+
+
+def iter_slide_images(source, *, dpi=200, limit=None):
+    """Yield (one-based page number, total pages, pixmap) in PDF order."""
+    with _open_slides(source) as doc:
+        if doc.needs_pass:
+            raise ValueError("PDF có mật khẩu. Hãy tải bản đã mở khóa.")
+        if not len(doc):
+            raise ValueError("PDF không có trang nào.")
+        total = len(doc)
+        count = total if limit is None else min(total, max(1, limit))
+        for index in range(count):
+            yield index + 1, total, doc[index].get_pixmap(dpi=dpi)
+
+
+def render_slide_page(source, page_number, *, dpi=120):
+    """Return one PDF page as PNG bytes using one-based PDF numbering."""
+    with _open_slides(source) as doc:
+        if doc.needs_pass:
+            raise ValueError("PDF có mật khẩu. Hãy tải bản đã mở khóa.")
+        if not 1 <= page_number <= len(doc):
+            raise ValueError(f"PDF không có trang {page_number}.")
+        return doc[page_number - 1].get_pixmap(dpi=dpi).tobytes("png")
+
+
+def extract_image_from_slides(slide_path, custom_image_num=0, set_custom_num=False, dpi=200):
+    """Save slide images and return their paths in PDF order."""
+    deck = Path(slide_path).stem
+    output_path = Path(build_output_dir(slide_deck=deck))
+    limit = custom_image_num if set_custom_num else None
+    images_path = []
+    for page_number, _, pixmap in iter_slide_images(slide_path, dpi=dpi, limit=limit):
+        save_path = output_path / f"{deck}_p{page_number:03d}.png"
+        pixmap.save(str(save_path))
+        images_path.append(str(save_path))
+    return images_path
