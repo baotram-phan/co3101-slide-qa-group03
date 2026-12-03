@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from importlib.util import find_spec
 from pathlib import Path
 from threading import Lock
@@ -11,7 +12,7 @@ import subprocess
 from uuid import uuid4
 
 from fastapi import File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 import pymupdf
 
@@ -78,7 +79,11 @@ def install_web(app, root, index_lock, loaded):
 
     @app.get("/", include_in_schema=False)
     def home():
-        return FileResponse(frontend / "index.html")
+        html = (frontend / "index.html").read_text(encoding="utf-8")
+        for name in ("app.js", "styles.css"):
+            version = sha256((frontend / name).read_bytes()).hexdigest()[:12]
+            html = html.replace(f"/assets/{name}", f"/assets/{name}?v={version}")
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
     @app.get("/web/experiments")
     def list_experiments():

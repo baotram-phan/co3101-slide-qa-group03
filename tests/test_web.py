@@ -1,6 +1,7 @@
 import tempfile
 import time
 import unittest
+import re
 from io import BytesIO
 from pathlib import Path
 
@@ -44,6 +45,25 @@ class WebTests(unittest.TestCase):
             self.assertEqual(w4["summaries"][2]["correct_top5"], 298)
             self.assertEqual(client.get("/web/experiments/w4?snapshot=local").status_code, 404)
             self.assertEqual(client.get("/web/experiments/w5/questions/Q999").status_code, 404)
+
+    def test_frontend_asset_version_changes_with_content(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as root, TestClient(create_app(root)) as client:
+            response = client.get("/")
+            self.assertEqual(response.headers["cache-control"], "no-store")
+            version = re.search(r"/assets/app.js\?v=([a-f0-9]+)", response.text)[1]
+            original_read = Path.read_bytes
+
+            def changed_script(path):
+                content = original_read(path)
+                return content + b"\n// changed asset" if path.name == "app.js" else content
+
+            with patch.object(Path, "read_bytes", changed_script):
+                updated = client.get("/")
+            self.assertNotIn(f"/assets/app.js?v={version}", updated.text)
+            script = client.get("/assets/app.js").text
+            self.assertNotIn("entry.week", script)
+            self.assertNotIn("data.week", script)
 
     def test_docvqa_query_join_preserves_exports_and_checks_labels(self):
         with tempfile.TemporaryDirectory() as folder:

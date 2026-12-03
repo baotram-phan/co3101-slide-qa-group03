@@ -250,13 +250,6 @@ h3 {
   box-shadow: inset 3px 0 0 var(--teal);
 }
 
-.week-label {
-  font-size: 12px;
-  font-weight: 750;
-  color: var(--teal);
-  letter-spacing: .7px;
-}
-
 .experiment-sidebar strong {
   display: block;
   font-size: 17px;

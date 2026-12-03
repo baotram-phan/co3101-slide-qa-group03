@@ -123,17 +123,17 @@ def experiment(repository, key, snapshot):
     info["snapshot"] = snapshot
     if key == "w4":
         info["source"] = (
-            "JSON kết quả W4 của nhóm. Câu hỏi được đối chiếu theo mã câu và nhãn trang giữa các phương pháp. "
+            "JSON kết quả DocVQA của nhóm. Câu hỏi được đối chiếu theo mã câu và nhãn trang giữa các phương pháp. "
             "Điểm được tính bằng mã đánh giá của nhóm."
             if any(run["per_query"] for run in runs.values()) else
-            "Tổng hợp nhóm đã xác nhận. Chưa có JSON từng câu W4 trong danh mục."
+            "Tổng hợp nhóm đã xác nhận. Chưa có JSON từng câu DocVQA trong danh mục."
         )
     elif snapshot == "reference":
-        info["source"] = "Tổng hợp nhóm đã xác nhận. Chi tiết mẫu Q010 lấy từ notebook W6."
+        info["source"] = "Tổng hợp nhóm đã xác nhận. Chi tiết mẫu Q010 lấy từ notebook của nhóm."
     else:
         info["source"] = (
             "Kết quả từ outputs/. BM25 dùng OCR chạy lại, E5 dùng OCR Colab đã lưu. "
-            "colSmol lấy từ JSON kết quả W5 đã lưu."
+            "colSmol lấy từ JSON kết quả slide tiếng Việt đã lưu."
         )
     info["summaries"] = []
     for method, run in runs.items():

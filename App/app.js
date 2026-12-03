@@ -70,7 +70,7 @@ function renderCatalog() {
     const button = element("button", entry.key === experimentState.key ? "selected" : "");
     button.type = "button";
     button.setAttribute("aria-pressed", String(entry.key === experimentState.key));
-    button.append(element("span", "week-label", entry.week), element("strong", "", entry.name),
+    button.append(element("strong", "", entry.name),
       element("small", "", `${entry.questions} câu · ${entry.pages} trang`));
     button.addEventListener("click", () => loadExperiment(entry.key, "reference"));
     list.append(button);
@@ -125,7 +125,7 @@ async function loadExperiment(key, snapshot) {
     if (version !== experimentState.version) return;
     experimentState.data = data;
     $("dataset-title").textContent = data.dataset;
-    $("dataset-context").textContent = `${data.week} · ${data.language}`;
+    $("dataset-context").textContent = data.language;
     $("dataset-description").textContent = data.description;
     $("experiment-source").textContent = data.source;
     for (const score of data.summaries) {
