@@ -1,0 +1,10 @@
+# Run from the repository root with Python 3.12.
+# Create an environment with: python3.12 -m venv venv
+# Install with: venv/bin/python -m pip install -r requirements.txt
+#
+# Dependency versions and supported Python versions are declared in pyproject.toml.
+# Installing the local package first lets pip check Requires-Python before resolving
+# the optional model dependencies. Python 3.14 is outside the supported range.
+#
+# Includes the web/API, BM25, E5, colSmol, internal benchmark, Drive CLI and tests.
+-e .[web,text,visual,benchmark,drive,dev]

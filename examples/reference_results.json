@@ -1,0 +1,12 @@
+{
+  "W4 · DocVQA · 500 câu / 500 trang": [
+    {"method":"OCR + BM25","ndcg_at_5":0.3042,"recall_at_5":0.3380,"correct_top5":169},
+    {"method":"OCR + E5","ndcg_at_5":0.2090,"recall_at_5":0.25,"correct_top5":125},
+    {"method":"colSmol-500M","ndcg_at_5":0.5286,"recall_at_5":0.596,"correct_top5":298}
+  ],
+  "W5 · FSKN 09 · 120 câu / 41 trang": [
+    {"method":"OCR + BM25","ndcg_at_5":0.8028,"recall_at_5":0.8917,"correct_top5":107},
+    {"method":"OCR + E5","ndcg_at_5":0.8899,"recall_at_5":0.975,"correct_top5":117},
+    {"method":"colSmol-500M","ndcg_at_5":0.5215,"recall_at_5":0.6417,"correct_top5":77}
+  ]
+}

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17383d">
+  <title>Hỏi đáp trên slide · CO3101</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung</a>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="#experiments" aria-label="Hỏi đáp trên slide, trang chủ">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Hỏi đáp trên slide<small>CO3101 · Nhóm 03</small></span>
+      </a>
+      <nav aria-label="Chức năng chính">
+        <a class="nav-link active" href="#experiments" aria-current="page">Kết quả thực nghiệm</a>
+        <a class="nav-link" href="#retrieval">Hỏi đáp tài liệu</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="experiments" class="view">
+      <div class="page-heading">
+        <div><p class="eyebrow">Kết quả của nhóm</p><h1>Kết quả thực nghiệm</h1>
+          <p class="subtitle">Theo dõi độ chính xác truy hồi và đối chiếu từng trang nguồn.</p></div>
+      </div>
+      <div id="experiment-error" class="notice error" role="alert" hidden></div>
+      <div class="experiment-layout">
+        <aside class="experiment-sidebar" aria-label="Chọn thực nghiệm">
+          <h2 class="sidebar-label">Bộ thực nghiệm</h2>
+          <div id="experiment-list"></div>
+          <p class="sidebar-note">Mỗi bộ có tập câu hỏi và trang ứng viên riêng.</p>
+        </aside>
+        <div class="experiment-main">
+          <section class="panel overview" aria-labelledby="dataset-title">
+            <div class="panel-heading">
+              <div><p id="dataset-context" class="eyebrow"></p><h2 id="dataset-title">Đang tải thực nghiệm…</h2></div>
+              <label class="compact-label">Lượt thực nghiệm<select id="snapshot"></select></label>
+            </div>
+            <p id="dataset-description" class="muted"></p>
+            <div class="comparison-layout">
+              <div class="table-wrap">
+                <table class="summary-table">
+                  <caption class="sr-only">Kết quả so sánh các phương pháp</caption>
+                  <thead><tr><th scope="col">Phương pháp</th><th scope="col">nDCG@5</th><th scope="col">Recall@5</th><th scope="col">Đúng top 5</th></tr></thead>
+                  <tbody id="summary-body"></tbody>
+                </table>
+              </div>
+              <div class="chart">
+                <div class="chart-tools"><span class="small-title">So sánh chỉ số</span>
+                  <div class="segmented" role="group" aria-label="Chỉ số biểu đồ">
+                    <button class="selected" data-metric="ndcg_at_5" aria-pressed="true">nDCG@5</button>
+                    <button data-metric="recall_at_5" aria-pressed="false">Recall@5</button>
+                  </div>
+                </div>
+                <div id="metric-chart"></div>
+                <div class="chart-scale" aria-hidden="true"><span>0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1</span></div>
+              </div>
+            </div>
+            <p id="experiment-source" class="source-note"></p>
+          </section>
+
+          <section class="detail-section" aria-labelledby="details-title">
+            <div class="section-heading"><div><p class="eyebrow">Đối chiếu trang nguồn</p><h2 id="details-title">Chi tiết câu hỏi</h2></div>
+              <label class="compact-label">Mã câu hỏi<select id="question-select"></select></label>
+            </div>
+            <div id="no-questions" class="empty-state" hidden><span class="empty-symbol" aria-hidden="true">≡</span><h3>Hiện có số liệu tổng hợp</h3><p>Chi tiết từng câu sẽ xuất hiện khi các JSON kết quả W4 được bổ sung vào danh mục.</p></div>
+            <div id="question-details">
+              <div class="question-card"><p id="question-text"></p><div class="gold-line"><span>Trang đúng</span><div id="gold-pages"></div></div></div>
+              <div class="evidence-layout">
+                <div><div id="rankings" class="method-grid"></div><p id="question-explanation" class="explanation"></p></div>
+                <section class="panel viewer" aria-label="Xem trước trang thực nghiệm">
+                  <div class="viewer-heading"><span class="small-title">Trang nguồn</span><span id="reference-page-label" class="page-label"></span></div>
+                  <div id="reference-preview" class="preview-stage"></div>
+                  <p class="viewer-footnote">Chọn một trang trong kết quả để xem nội dung.</p>
+                </section>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="retrieval" class="view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">Thử trên tài liệu của bạn</p><h1>Hỏi đáp tài liệu</h1><p class="subtitle">Tải PDF, đặt câu hỏi và mở trang chứa thông tin liên quan.</p></div></div>
+      <div class="retrieval-layout">
+        <aside class="panel upload-panel">
+          <h2>Tài liệu</h2>
+          <form id="index-form">
+            <label class="drop-zone" id="drop-zone" for="pdf-file">
+              <span class="file-symbol" aria-hidden="true">PDF</span>
+              <strong id="file-title">Chọn hoặc thả PDF vào đây</strong>
+              <span id="file-description">Tối đa 50 MiB · Tính cả trang bìa</span>
+              <input id="pdf-file" type="file" accept=".pdf,application/pdf">
+            </label>
+            <label>Mã tài liệu<input id="document-id" value="document" maxlength="80" pattern="[A-Za-z0-9_-]+" required><span class="field-hint">Dùng FSKN_09 nếu chấm bằng bộ nhãn FSKN.</span></label>
+            <label>Ngôn ngữ OCR<select id="language"><option value="vie">Tiếng Việt</option><option value="eng">Tiếng Anh</option></select></label>
+            <label>Phương pháp / chế độ<select id="method"><option value="bm25">OCR + BM25</option></select></label>
+            <p id="method-note" class="field-hint"></p>
+            <button id="build-button" class="button primary full" disabled>Tạo chỉ mục</button>
+          </form>
+          <div id="build-status" class="build-status" role="status" aria-live="polite"><p>Chọn PDF để bắt đầu.</p></div>
+          <div id="build-progress" hidden><progress id="progress-bar" max="100" value="0">0%</progress></div>
+          <div id="live-error" class="notice error" role="alert" hidden></div>
+          <p class="local-note">Tài liệu được xử lý trên máy chạy ứng dụng.</p>
+        </aside>
+
+        <div class="retrieval-main">
+          <section class="panel search-panel">
+            <div class="panel-heading"><h2>Bạn muốn tìm thông tin gì?</h2><span id="ready-label" class="quiet-tag">Chưa có chỉ mục</span></div>
+            <form id="search-form">
+              <label class="sr-only" for="query">Câu hỏi về tài liệu</label>
+              <div class="search-input"><textarea id="query" rows="2" maxlength="4000" placeholder="Ví dụ · Cần sử dụng phương pháp nào để xác định vấn đề an toàn thực phẩm?" disabled required></textarea><button id="search-button" class="button primary" disabled>Tìm trang</button></div>
+            </form>
+            <p id="search-help" class="field-hint">Tạo chỉ mục để bắt đầu hỏi. Bạn có thể hỏi nhiều câu trên cùng tài liệu.</p>
+            <div id="search-error" class="notice error" role="alert" hidden></div>
+          </section>
+          <div id="live-empty" class="panel empty-state live-empty"><span class="empty-symbol" aria-hidden="true">▤</span><h3>Tìm thông tin, xem đúng trang</h3><p>Các trang liên quan sẽ xuất hiện tại đây sau khi bạn gửi câu hỏi.</p></div>
+          <section id="live-results" hidden>
+            <div class="section-heading"><h2>Kết quả truy hồi</h2><span id="hit-count" class="muted"></span></div>
+            <p id="searched-query" class="searched-query"></p>
+            <div class="live-evidence-layout">
+              <div id="live-hits" class="live-hits" aria-label="Các trang truy hồi"></div>
+              <section class="panel viewer"><div class="viewer-heading"><span class="small-title">Xem trang</span><span id="live-page-label" class="page-label"></span></div><div id="live-preview" class="preview-stage"></div></section>
+            </div>
+          </section>
+          <details id="evaluation-panel" class="panel evaluation-panel" hidden>
+            <summary>Đánh giá bằng bộ câu hỏi có nhãn</summary>
+            <p class="field-hint">CSV gồm question_id, question_vi, page_id. Dùng cùng bộ nhãn để chấm các phương pháp đã chạy và so sánh nDCG@5, Recall@5. Số trang trong mã phải tính cả bìa.</p>
+            <form id="evaluation-form"><label>CSV câu hỏi và nhãn<input id="labels-file" type="file" accept=".csv,text/csv" required></label><button id="evaluate-button" class="button secondary" disabled>Chạy đánh giá</button></form>
+            <div id="evaluation-error" class="notice error" role="alert" hidden></div>
+            <div id="evaluation-result" hidden>
+              <div id="evaluation-metrics" class="table-wrap"></div>
+              <div class="evaluation-chart-panel">
+                <label class="compact-label">Chỉ số biểu đồ
+                  <select id="evaluation-chart-metric">
+                    <option value="ndcg_at_5">nDCG@5</option>
+                    <option value="recall_at_5">Recall@5</option>
+                  </select>
+                </label>
+                <div id="evaluation-chart"></div>
+                <div class="chart-scale" aria-hidden="true"><span>0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1</span></div>
+              </div>
+              <button id="download-evaluation" class="text-button">Tải kết quả JSON</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><span>CO3101 · Học kỳ 261 · Nhóm 03</span><span>Truy hồi ở mức trang</span></footer>
+</body>
+</html>

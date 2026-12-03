@@ -1,0 +1,12 @@
+{
+  "question_id": "Q010",
+  "query": "Theo bài giảng, cần sử dụng phương pháp nào để xác định những vấn đề an toàn thực phẩm không thể nhận biết trực tiếp?",
+  "relevant_pages": ["FSKN_09_p007"],
+  "source": "Đầu ra đã lưu trong notebook W6 của nhóm",
+  "explanation": "Trang 7 nêu phương pháp kiểm tra trong phòng thí nghiệm. Trang 17 nói về virus và thiếu thông tin trả lời câu hỏi.",
+  "rankings": {
+    "bm25": ["FSKN_09_p007", "FSKN_09_p038", "FSKN_09_p006", "FSKN_09_p003", "FSKN_09_p028"],
+    "e5": ["FSKN_09_p007", "FSKN_09_p006", "FSKN_09_p022", "FSKN_09_p041", "FSKN_09_p038"],
+    "colsmol": ["FSKN_09_p017", "FSKN_09_p026", "FSKN_09_p036", "FSKN_09_p003", "FSKN_09_p040"]
+  }
+}

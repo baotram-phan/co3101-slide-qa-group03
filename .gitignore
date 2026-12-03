@@ -221,3 +221,12 @@ __marimo__/
 
 # ignore the extracted images
 data/extracted_images/
+# Local web cache, uploaded documents and private experiment artifacts
+.b1/
+.DS_Store
+data/slides.pdf
+data/ocr_vie_psm3.json
+data/vietnamese_120_final_labels.csv
+outputs/
+data/*.parquet
+data/docvqa_images/
