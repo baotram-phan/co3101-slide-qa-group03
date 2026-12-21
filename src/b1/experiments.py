@@ -66,13 +66,77 @@ def _docvqa_runs(repository):
     return normalized
 
 
+def _docvqa_official_runs(repository):
+    saved_runs = _docvqa_runs(repository)
+    if not saved_runs:
+        return {}
+    references = read_json(repository / "examples" / "reference_results.json")
+    reference_key = next(name for name in references if name.startswith("VIDORE_OFFICIAL"))
+    official_summaries = dict(zip(METHOD_NAMES, references[reference_key], strict=True))
+
+    first_run = next(iter(saved_runs.values()))
+    grouped = {}
+    for row in first_run["per_query"]:
+        query = row["query"]
+        if query not in grouped:
+            grouped[query] = {
+                "question_id": row["question_id"],
+                "query": query,
+                "merged_question_ids": [],
+                "relevant_pages": set(),
+            }
+        grouped[query]["merged_question_ids"].append(row["question_id"])
+        grouped[query]["relevant_pages"].update(row["relevant_pages"])
+
+    runs = {}
+    for method in METHOD_NAMES:
+        if method not in saved_runs:
+            continue
+        first_by_query = {}
+        for row in saved_runs[method]["per_query"]:
+            if row["query"] not in first_by_query:
+                first_by_query[row["query"]] = row
+        merged_rows = []
+        for query, meta in grouped.items():
+            source_row = first_by_query[query]
+            entry = {
+                "question_id": meta["question_id"],
+                "query": query,
+                "merged_question_ids": list(meta["merged_question_ids"]),
+                "relevant_pages": sorted(meta["relevant_pages"]),
+                "top5": list(source_row["top5"]),
+            }
+            if "hits" in source_row:
+                entry["hits"] = list(source_row["hits"])
+            merged_rows.append(entry)
+        official_score = official_summaries[method]
+        correct = sum(bool(set(row["top5"]) & set(row["relevant_pages"])) for row in merged_rows)
+        runs[method] = {
+            "summary": {
+                **official_score,
+                "method": method,
+                "pages": 500,
+                "questions": 451,
+                "correct_top5": correct,
+            },
+            "per_query": merged_rows,
+        }
+    return runs
+
+
 def catalog(repository):
     items = []
     for key, definition in DATASETS.items():
         item = dict(definition)
-        item["snapshots"] = [{"key": "reference", "name": "Tổng kết đã xác nhận"}]
-        if key == "w5" and any((repository / "outputs" / name).is_file() for name in LOCAL_RUNS.values()):
-            item["snapshots"].append({"key": "local", "name": "Chạy lại trong repo"})
+        if key == "w4":
+            item["snapshots"] = [
+                {"key": "reference", "name": "Bộ chấm nội bộ (500 câu)"},
+                {"key": "official", "name": "ViDoRe v5 chính thức (451 query)"},
+            ]
+        else:
+            item["snapshots"] = [{"key": "reference", "name": "Tổng kết đã xác nhận"}]
+            if any((repository / "outputs" / name).is_file() for name in LOCAL_RUNS.values()):
+                item["snapshots"].append({"key": "local", "name": "Chạy lại trong repo"})
         items.append(item)
     return items
 
@@ -80,7 +144,8 @@ def catalog(repository):
 def _runs(repository, key, snapshot):
     if key not in DATASETS:
         raise ValueError("Bộ thực nghiệm không tồn tại.")
-    if snapshot not in {"reference", "local"} or snapshot == "local" and key != "w5":
+    valid_snapshots = {"reference", "official"} if key == "w4" else {"reference", "local"}
+    if snapshot not in valid_snapshots:
         raise ValueError("Lượt thực nghiệm không tồn tại.")
     if snapshot == "local":
         runs = {}
@@ -97,13 +162,18 @@ def _runs(repository, key, snapshot):
         compare_runs(list(runs.values()))
         return runs
 
-    if key == "w4":
+    if key == "w4" and snapshot == "reference":
         saved_runs = _docvqa_runs(repository)
         if saved_runs:
             return saved_runs
+    if key == "w4" and snapshot == "official":
+        official_runs = _docvqa_official_runs(repository)
+        if official_runs:
+            return official_runs
 
     references = read_json(repository / "examples" / "reference_results.json")
-    reference_key = next(name for name in references if name.startswith(key.upper()))
+    prefix = "VIDORE_OFFICIAL" if (key == "w4" and snapshot == "official") else key.upper()
+    reference_key = next(name for name in references if name.startswith(prefix))
     runs = {}
     example = read_json(repository / "examples" / "q010.json") if key == "w5" else None
     for method, summary in zip(METHOD_NAMES, references[reference_key], strict=True):
@@ -119,9 +189,25 @@ def _runs(repository, key, snapshot):
 
 def experiment(repository, key, snapshot):
     runs = _runs(repository, key, snapshot)
+    references = read_json(repository / "examples" / "reference_results.json")
     info = dict(DATASETS[key])
     info["snapshot"] = snapshot
-    if key == "w4":
+    info["system_cost"] = references.get("T4_SYSTEM_COST · FSKN 09 · Tesla T4") if key == "w5" else None
+    if key == "w4" and snapshot == "official":
+        info["questions"] = 451
+        info["description"] = (
+            "vidore/docvqa_test_subsampled · split test · Evaluator ViDoReEvaluatorQA v5.0.0 chính thức "
+            "(gộp 500 dòng thành 451 chuỗi truy vấn phân biệt)."
+        )
+        info["source"] = (
+            "Kết quả chạy thực tế bằng gói vidore-benchmark==5.0.0 trên Colab Tesla T4 "
+            "(dataset revision 49bf8f13e13c41dd8cdb0cae5314e31c1da1e0d6). "
+            "Đối chiếu từng truy vấn gộp từ JSON kết quả DocVQA của nhóm."
+            if any(run["per_query"] for run in runs.values()) else
+            "Kết quả chạy thực tế bằng gói vidore-benchmark==5.0.0 trên Colab Tesla T4 "
+            "(dataset revision 49bf8f13e13c41dd8cdb0cae5314e31c1da1e0d6)."
+        )
+    elif key == "w4":
         info["source"] = (
             "JSON kết quả DocVQA của nhóm. Câu hỏi được đối chiếu theo mã câu và nhãn trang giữa các phương pháp. "
             "Điểm được tính bằng mã đánh giá của nhóm."
@@ -129,7 +215,10 @@ def experiment(repository, key, snapshot):
             "Tổng hợp nhóm đã xác nhận. Chưa có JSON từng câu DocVQA trong danh mục."
         )
     elif snapshot == "reference":
-        info["source"] = "Tổng hợp nhóm đã xác nhận. Chi tiết mẫu Q010 lấy từ notebook của nhóm."
+        info["source"] = (
+            "Đo đồng bộ trên cùng Runtime Colab Tesla T4 (41 trang, 120 câu tiếng Việt). "
+            "Gán nhãn độc lập 2 người: đồng thuận 120/120 (Cohen's Kappa = 1.0000). Chi tiết mẫu Q010 lấy từ notebook."
+        )
     else:
         info["source"] = (
             "Kết quả từ outputs/. BM25 dùng OCR chạy lại, E5 dùng OCR Colab đã lưu. "
@@ -139,7 +228,7 @@ def experiment(repository, key, snapshot):
     for method, run in runs.items():
         score = run["summary"]
         correct = score.get("correct_top5")
-        if correct is None:
+        if correct is None and run["per_query"]:
             correct = sum(bool(set(row["top5"]) & set(row["relevant_pages"])) for row in run["per_query"])
         info["summaries"].append({
             "method": method, "name": METHOD_NAMES[method],
@@ -149,7 +238,6 @@ def experiment(repository, key, snapshot):
     first_run = next(iter(runs.values()))
     info["question_ids"] = [row["question_id"] for row in first_run["per_query"]]
     return info
-
 
 def _preview_url(repository, key, page_id):
     if key == "w5" and (repository / "data" / "slides.pdf").is_file():
@@ -189,6 +277,15 @@ def question(repository, key, snapshot, qid):
         explanation = read_json(repository / "examples" / "q010.json")["explanation"]
         if snapshot == "local":
             explanation = "Trang 7 nêu phương pháp kiểm tra trong phòng thí nghiệm."
+    elif key == "w4" and snapshot == "official":
+        ids = reference.get("merged_question_ids", [])
+        if len(ids) > 1:
+            explanation = (
+                f"ViDoRe v5 gộp {len(ids)} câu trùng nội dung (questionId: {', '.join(ids)}) "
+                f"thành 1 truy vấn với {len(reference['relevant_pages'])} trang đúng."
+            )
+        else:
+            explanation = "Truy vấn không trùng văn bản (1 questionId), giữ nguyên tập trang đúng như bộ chấm nội bộ."
     return {"question_id": qid, "query": reference["query"], "relevant_pages": gold,
             "methods": records, "explanation": explanation}
 

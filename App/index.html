@@ -66,6 +66,29 @@
             <p id="experiment-source" class="source-note"></p>
           </section>
 
+          <section id="system-cost-panel" class="panel cost-panel" aria-labelledby="cost-title" hidden>
+            <div class="panel-heading">
+              <div><p class="eyebrow">Đo đạc cùng cấu hình &amp; Gán nhãn độc lập</p><h2 id="cost-title">Chi phí hệ thống &amp; Độ đồng thuận</h2></div>
+            </div>
+            <div id="cost-highlights" class="cost-highlights"></div>
+            <div class="table-wrap">
+              <table class="summary-table cost-table">
+                <caption class="sr-only">Chi phí hệ thống và tài nguyên của các phương pháp</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Phương pháp</th>
+                    <th scope="col">Thiết bị</th>
+                    <th scope="col">Cold Build</th>
+                    <th scope="col">Độ trễ (Mean / P95)</th>
+                    <th scope="col">VRAM đỉnh (PyTorch / nvidia-smi)</th>
+                    <th scope="col">Dung lượng / 1.000 trang</th>
+                  </tr>
+                </thead>
+                <tbody id="cost-body"></tbody>
+              </table>
+            </div>
+          </section>
+
           <section class="detail-section" aria-labelledby="details-title">
             <div class="section-heading"><div><p class="eyebrow">Đối chiếu trang nguồn</p><h2 id="details-title">Chi tiết câu hỏi</h2></div>
               <label class="compact-label">Mã câu hỏi<select id="question-select"></select></label>

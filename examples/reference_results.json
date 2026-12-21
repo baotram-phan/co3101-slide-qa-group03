@@ -1,12 +1,63 @@
 {
   "W4 · DocVQA · 500 câu / 500 trang": [
-    {"method":"OCR + BM25","ndcg_at_5":0.3042,"recall_at_5":0.3380,"correct_top5":169},
-    {"method":"OCR + E5","ndcg_at_5":0.2090,"recall_at_5":0.25,"correct_top5":125},
-    {"method":"colSmol-500M","ndcg_at_5":0.5286,"recall_at_5":0.596,"correct_top5":298}
+    {"method": "OCR + BM25", "ndcg_at_5": 0.3042, "recall_at_5": 0.3380, "correct_top5": 169},
+    {"method": "OCR + E5", "ndcg_at_5": 0.2090, "recall_at_5": 0.2500, "correct_top5": 125},
+    {"method": "colSmol-500M", "ndcg_at_5": 0.5286, "recall_at_5": 0.5960, "correct_top5": 298}
+  ],
+  "VIDORE_OFFICIAL · DocVQA · 451 truy vấn gộp / 500 trang": [
+    {"method": "OCR + BM25", "ndcg_at_5": 0.3364, "recall_at_5": 0.3725, "correct_top5": null},
+    {"method": "OCR + E5", "ndcg_at_5": 0.2085, "recall_at_5": 0.2505, "correct_top5": null},
+    {"method": "colSmol-500M", "ndcg_at_5": 0.5845, "recall_at_5": 0.6519, "correct_top5": null}
   ],
   "W5 · FSKN 09 · 120 câu / 41 trang": [
-    {"method":"OCR + BM25","ndcg_at_5":0.8028,"recall_at_5":0.8917,"correct_top5":107},
-    {"method":"OCR + E5","ndcg_at_5":0.8899,"recall_at_5":0.975,"correct_top5":117},
-    {"method":"colSmol-500M","ndcg_at_5":0.5215,"recall_at_5":0.6417,"correct_top5":77}
-  ]
+    {"method": "OCR + BM25", "ndcg_at_5": 0.8028, "recall_at_5": 0.8917, "correct_top5": 107},
+    {"method": "OCR + E5", "ndcg_at_5": 0.8899, "recall_at_5": 0.9750, "correct_top5": 117},
+    {"method": "colSmol-500M", "ndcg_at_5": 0.5215, "recall_at_5": 0.6417, "correct_top5": 77}
+  ],
+  "T4_SYSTEM_COST · FSKN 09 · Tesla T4": {
+    "gpu": "Tesla T4 (15360 MiB · Driver 580.82.07)",
+    "pdf_render_seconds": 3.18,
+    "ocr_cold_seconds": 63.63,
+    "agreement": {
+      "questions": 120,
+      "matching_labels": 120,
+      "agreement_rate": 1.0,
+      "cohens_kappa": 1.0
+    },
+    "methods": [
+      {
+        "method": "bm25",
+        "name": "OCR + BM25",
+        "device": "CPU (cùng runtime)",
+        "cold_build_s": 63.64,
+        "latency_mean_ms": 0.38,
+        "latency_p95_ms": 0.54,
+        "pytorch_vram_mib": 0.0,
+        "nvidia_smi_mib": 3,
+        "index_per_1000_pages": "0.60 MiB (văn bản OCR UTF-8)"
+      },
+      {
+        "method": "e5",
+        "name": "OCR + E5",
+        "device": "cuda:0 (FP32)",
+        "cold_build_s": 73.27,
+        "latency_mean_ms": 11.61,
+        "latency_p95_ms": 15.57,
+        "pytorch_vram_mib": 527.0,
+        "nvidia_smi_mib": 703,
+        "index_per_1000_pages": "1.47 MiB (1 × 384 × 4B)"
+      },
+      {
+        "method": "colsmol",
+        "name": "colSmol-500M",
+        "device": "cuda:0 (FP16 · eager)",
+        "cold_build_s": 51.79,
+        "latency_mean_ms": 86.95,
+        "latency_p95_ms": 119.22,
+        "pytorch_vram_mib": 2420.8,
+        "nvidia_smi_mib": 2643,
+        "index_per_1000_pages": "212.40 MiB FP16 (870 × 128 × 2B) · 13.28 MiB nhị phân (÷16)"
+      }
+    ]
+  }
 }

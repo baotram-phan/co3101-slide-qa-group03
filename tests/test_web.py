@@ -11,7 +11,7 @@ from PIL import Image
 from b1.api import create_app
 from b1.common import read_json, write_json
 from b1.docvqa_images import extract_docvqa_images
-from b1.experiments import _docvqa_runs, reference_page
+from b1.experiments import _docvqa_official_runs, _docvqa_runs, question, reference_page
 from test_core import sample_pdf
 
 
@@ -36,6 +36,9 @@ class WebTests(unittest.TestCase):
             reference = client.get("/web/experiments/w5").json()
             self.assertEqual(reference["question_ids"], ["Q010"])
             self.assertEqual(reference["summaries"][1]["correct_top5"], 117)
+            self.assertEqual(reference["system_cost"]["agreement"]["cohens_kappa"], 1.0)
+            self.assertEqual(len(reference["system_cost"]["methods"]), 3)
+            self.assertEqual([item["method"] for item in reference["system_cost"]["methods"]], ["bm25", "e5", "colsmol"])
             detail = client.get("/web/experiments/w5/questions/Q010").json()
             methods = detail["methods"]
             self.assertEqual([method["correct_ranks"] for method in methods], [[1], [1], []])
@@ -43,6 +46,20 @@ class WebTests(unittest.TestCase):
             w4 = client.get("/web/experiments/w4").json()
             self.assertIn(len(w4["question_ids"]), (0, 500))
             self.assertEqual(w4["summaries"][2]["correct_top5"], 298)
+            self.assertIsNone(w4["system_cost"])
+            official_res = client.get("/web/experiments/w4?snapshot=official")
+            self.assertEqual(official_res.status_code, 200)
+            official = official_res.json()
+            self.assertEqual(official["questions"], 451)
+            self.assertIn(len(official["question_ids"]), (0, 451))
+            self.assertEqual(official["summaries"][2]["ndcg_at_5"], 0.5845)
+            if official["question_ids"]:
+                self.assertEqual(official["summaries"][2]["correct_top5"], 296)
+                q_detail = client.get("/web/experiments/w4/questions/65129?snapshot=official")
+                self.assertEqual(q_detail.status_code, 200)
+            else:
+                self.assertIsNone(official["summaries"][2]["correct_top5"])
+            self.assertIsNone(official["system_cost"])
             self.assertEqual(client.get("/web/experiments/w4?snapshot=local").status_code, 404)
             self.assertEqual(client.get("/web/experiments/w5/questions/Q999").status_code, 404)
 
@@ -61,9 +78,15 @@ class WebTests(unittest.TestCase):
             with patch.object(Path, "read_bytes", changed_script):
                 updated = client.get("/")
             self.assertNotIn(f"/assets/app.js?v={version}", updated.text)
+            self.assertIn('id="system-cost-panel"', response.text)
+            self.assertIn('id="cost-highlights"', response.text)
+            self.assertIn('id="cost-body"', response.text)
             script = client.get("/assets/app.js").text
             self.assertNotIn("entry.week", script)
             self.assertNotIn("data.week", script)
+            self.assertNotIn("innerHTML", script)
+            self.assertIn("system-cost-panel", script)
+            self.assertIn("Evaluator ViDoReQA v5.0.0", script)
 
     def test_docvqa_query_join_preserves_exports_and_checks_labels(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -91,6 +114,48 @@ class WebTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "cùng bộ dữ liệu"):
                 _docvqa_runs(repository)
             self.assertFalse(_docvqa_runs(Path(folder) / "empty"))
+
+    def test_docvqa_official_runs_merges_duplicate_queries(self):
+        from unittest.mock import patch
+        repo_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as folder:
+            repository = Path(folder)
+            write_json(repository / "examples" / "reference_results.json",
+                       read_json(repo_root / "examples" / "reference_results.json"))
+            self.assertEqual(_docvqa_official_runs(repository), {})
+            mock_rows = [
+                {"question_id": "101", "query": "What is the total?", "relevant_pages": ["p1"],
+                 "top5": ["p2", "x1", "x2", "x3", "x4"]},
+                {"question_id": "102", "query": "What is the total?", "relevant_pages": ["p2"],
+                 "top5": ["p2", "x1", "x2", "x3", "x4"]},
+                {"question_id": "103", "query": "Who signed the letter?", "relevant_pages": ["p3"],
+                 "top5": ["y1", "y2", "y3", "y4", "y5"]},
+            ]
+            fake_saved = {
+                method: {"summary": {"dataset": "vidore/docvqa_test_subsampled", "pages": 500, "questions": 500,
+                                     "method": method, "ndcg_at_5": 0.5, "recall_at_5": 0.5},
+                         "per_query": mock_rows}
+                for method in ("bm25", "e5", "colsmol")
+            }
+            with patch("b1.experiments._docvqa_runs", return_value=fake_saved):
+                official = _docvqa_official_runs(repository)
+                self.assertEqual(list(official), ["bm25", "e5", "colsmol"])
+                self.assertEqual(official["colsmol"]["summary"]["ndcg_at_5"], 0.5845)
+                self.assertEqual(official["colsmol"]["summary"]["questions"], 451)
+                self.assertEqual(official["colsmol"]["summary"]["correct_top5"], 1)
+                per_query = official["colsmol"]["per_query"]
+                self.assertEqual([row["question_id"] for row in per_query], ["101", "103"])
+                self.assertEqual(per_query[0]["merged_question_ids"], ["101", "102"])
+                self.assertEqual(per_query[0]["relevant_pages"], ["p1", "p2"])
+
+                merged_detail = question(repository, "w4", "official", "101")
+                self.assertEqual([p["page_id"] for p in merged_detail["relevant_pages"]], ["p1", "p2"])
+                self.assertEqual(merged_detail["methods"][0]["correct_ranks"], [1])
+                self.assertIn("101, 102", merged_detail["explanation"])
+                self.assertIn("2 trang đúng", merged_detail["explanation"])
+
+                single_detail = question(repository, "w4", "official", "103")
+                self.assertIn("1 questionId", single_detail["explanation"])
 
     def test_docvqa_parquet_images_and_preview_route(self):
         from unittest.mock import patch

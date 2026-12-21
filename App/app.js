@@ -63,18 +63,65 @@ function selectReferencePage(page) {
   showPreview("reference-preview", "reference-page-label", page);
 }
 
+const DEFAULT_EMPTY_QUESTIONS_NOTE = "Chi tiết từng câu sẽ xuất hiện khi các JSON kết quả được bổ sung vào danh mục.";
+const OFFICIAL_EMPTY_QUESTIONS_NOTE = "Evaluator ViDoReQA v5.0.0 xuất chỉ số tổng hợp trên 451 truy vấn gộp. Chuyển sang 'Bộ chấm nội bộ (500 câu)' để tra cứu từng câu hỏi và ảnh trang.";
+
 function renderCatalog() {
   const list = $("experiment-list");
   list.replaceChildren();
   for (const entry of experimentState.catalog) {
-    const button = element("button", entry.key === experimentState.key ? "selected" : "");
+    const selected = entry.key === experimentState.key;
+    const button = element("button", selected ? "selected" : "");
     button.type = "button";
-    button.setAttribute("aria-pressed", String(entry.key === experimentState.key));
+    button.setAttribute("aria-pressed", String(selected));
+    const countLabel = selected && entry.key === "w4" && experimentState.snapshot === "official"
+      ? `451 query · ${entry.pages} trang`
+      : `${entry.questions} câu · ${entry.pages} trang`;
     button.append(element("strong", "", entry.name),
-      element("small", "", `${entry.questions} câu · ${entry.pages} trang`));
+      element("small", "", countLabel));
     button.addEventListener("click", () => loadExperiment(entry.key, "reference"));
     list.append(button);
   }
+}
+
+function renderSystemCost(cost) {
+  const panel = $("system-cost-panel");
+  const highlights = $("cost-highlights");
+  const body = $("cost-body");
+  highlights.replaceChildren();
+  body.replaceChildren();
+  if (!cost) {
+    panel.hidden = true;
+    return;
+  }
+  const agreement = cost.agreement;
+  const cards = [
+    ["Runtime GPU", cost.gpu],
+    ["Tiền xử lý 41 trang", `Render PDF 144 DPI: ${cost.pdf_render_seconds.toFixed(2)}s · Cold OCR vie: ${cost.ocr_cold_seconds.toFixed(2)}s`],
+    ["Gán nhãn chéo 2 người", `Đồng thuận ${agreement.matching_labels}/${agreement.questions} (${(agreement.agreement_rate * 100).toFixed(0)}%) · Cohen's Kappa = ${agreement.cohens_kappa.toFixed(4)}`],
+  ];
+  for (const [label, value] of cards) {
+    const card = element("div", "cost-card");
+    card.append(element("span", "cost-card-label", label), element("strong", "cost-card-value", value));
+    highlights.append(card);
+  }
+  for (const item of cost.methods) {
+    const row = element("tr");
+    const name = element("td");
+    const dot = element("span", "method-dot");
+    dot.style.setProperty("--method-color", colors[item.method]);
+    name.append(dot, document.createTextNode(item.name));
+    row.append(
+      name,
+      element("td", "", item.device),
+      element("td", "", `${item.cold_build_s.toFixed(2)} s`),
+      element("td", "", `${item.latency_mean_ms.toFixed(2)} / ${item.latency_p95_ms.toFixed(2)} ms`),
+      element("td", "", `${item.pytorch_vram_mib.toFixed(1)} / ${item.nvidia_smi_mib} MiB`),
+      element("td", "", item.index_per_1000_pages),
+    );
+    body.append(row);
+  }
+  panel.hidden = false;
 }
 
 function renderChart() {
@@ -102,6 +149,7 @@ async function loadExperiment(key, snapshot) {
   experimentState.snapshot = snapshot;
   experimentState.data = null;
   renderCatalog();
+  renderSystemCost(null);
   notice("experiment-error");
   $("question-details").hidden = true;
   $("no-questions").hidden = true;
@@ -111,6 +159,7 @@ async function loadExperiment(key, snapshot) {
   $("dataset-description").textContent = "";
   $("experiment-source").textContent = "";
   $("dataset-context").textContent = "";
+  const previousQuestion = $("question-select").value;
   $("question-select").replaceChildren();
   const entry = experimentState.catalog.find((item) => item.key === key);
   $("snapshot").replaceChildren(...entry.snapshots.map((item) => {
@@ -134,21 +183,33 @@ async function loadExperiment(key, snapshot) {
       const dot = element("span", "method-dot");
       dot.style.setProperty("--method-color", colors[score.method]);
       name.append(dot, document.createTextNode(score.name));
+      const top5Text = score.correct_top5 == null ? "—" : `${score.correct_top5}/${data.questions}`;
       row.append(name, element("td", "", score.ndcg_at_5.toFixed(4)),
         element("td", "", score.recall_at_5.toFixed(4)),
-        element("td", "", `${score.correct_top5}/${data.questions}`));
+        element("td", "", top5Text));
       $("summary-body").append(row);
     }
     renderChart();
+    renderSystemCost(data.system_cost);
     $("question-select").replaceChildren(...data.question_ids.map((qid) => {
       const option = element("option", "", qid);
       option.value = qid;
       return option;
     }));
     $("question-select").disabled = !data.question_ids.length;
+    if (!data.question_ids.length) {
+      const emptyNote = document.querySelector("#no-questions p");
+      if (emptyNote) {
+        emptyNote.textContent = snapshot === "official" ? OFFICIAL_EMPTY_QUESTIONS_NOTE : DEFAULT_EMPTY_QUESTIONS_NOTE;
+      }
+    }
     $("no-questions").hidden = Boolean(data.question_ids.length);
     if (data.question_ids.length) {
-      $("question-select").value = data.question_ids.includes("Q010") ? "Q010" : data.question_ids[0];
+      if (previousQuestion && data.question_ids.includes(previousQuestion)) {
+        $("question-select").value = previousQuestion;
+      } else {
+        $("question-select").value = data.question_ids.includes("Q010") ? "Q010" : data.question_ids[0];
+      }
       await loadQuestion();
     }
   } catch (error) {

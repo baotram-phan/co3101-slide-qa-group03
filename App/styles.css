@@ -462,6 +462,70 @@ tbody tr:last-child td {
   line-height: 1.6;
 }
 
+.cost-panel {
+  margin-top: 22px;
+  padding: 23px 25px 19px;
+}
+
+.cost-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.cost-card {
+  background: var(--soft);
+  border: 1px solid #cce0da;
+  border-left: 3px solid var(--teal);
+  border-radius: 8px;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cost-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--teal-dark);
+}
+
+.cost-card-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cost-table th,
+.cost-table td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.cost-table th:first-child,
+.cost-table td:first-child {
+  padding-left: 0;
+}
+
+.cost-table th:last-child,
+.cost-table td:last-child {
+  padding-right: 0;
+}
+
+.cost-table th:nth-child(2),
+.cost-table td:nth-child(2),
+.cost-table th:last-child,
+.cost-table td:last-child {
+  text-align: left;
+}
+
 .detail-section {
   margin-top: 30px;
 }
@@ -663,7 +727,7 @@ tbody tr:last-child td {
 }
 
 .empty-state p {
-  max-width: 430px;
+  max-width: 520px;
   margin: 10px auto 0;
   color: var(--muted);
   font-size: 14px;
@@ -1086,6 +1150,10 @@ footer {
     grid-template-columns: 1fr;
     gap: 18px;
   }
+  .cost-highlights {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
   .evidence-layout {
     grid-template-columns: 1fr;
   }
@@ -1156,7 +1224,8 @@ footer {
     font-size: 15px;
     margin: 1px 0;
   }
-  .overview {
+  .overview,
+  .cost-panel {
     padding: 19px;
   }
   .retrieval-layout {
@@ -1195,13 +1264,28 @@ footer {
   .comparison-layout {
     margin-top: 12px;
   }
-  .overview {
+  .overview,
+  .cost-panel {
     padding: 16px;
+  }
+  .cost-panel {
+    margin-top: 16px;
   }
   .summary-table th,.summary-table td {
     font-size: 11px;
     padding-left: 5px;
     padding-right: 5px;
+  }
+  .cost-table th,.cost-table td {
+    font-size: 12px;
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .cost-table th:first-child,.cost-table td:first-child {
+    padding-left: 0;
+  }
+  .cost-table th:last-child,.cost-table td:last-child {
+    padding-right: 0;
   }
   .method-grid {
     gap: 5px;
